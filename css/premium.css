@@ -1,0 +1,29 @@
+@import url('https://fonts.googleapis.com/css2?family=Exo+2:wght@400;600&family=Syne:wght@800&display=swap');
+body{font-family:'Exo 2',sans-serif}
+body #welcome{background:radial-gradient(circle at 20% 30%,#35206688,transparent 45%),radial-gradient(circle at 80% 70%,#0a5c8a88,transparent 45%),#050a1e}
+body #welcome h1{font-family:Syne,sans-serif;font-size:clamp(30px,8vw,84px);letter-spacing:2px;animation:glow 3s ease-in-out infinite alternate}
+#welcome::before,#welcome::after{content:"";position:absolute;width:180px;height:180px;border-radius:42% 58% 61% 39%;background:radial-gradient(circle,#36e7d055,#7b4dff22);box-shadow:0 0 50px #36e7d044;animation:drift 12s ease-in-out infinite alternate;z-index:-1;top:10%;left:8%}
+#welcome::after{top:auto;left:auto;bottom:8%;right:8%;width:240px;height:240px;animation-duration:16s}
+body button{font-family:inherit;transition:transform .2s,box-shadow .2s;border-radius:24px}
+body button:hover{transform:translateY(-2px)}
+body button:active{transform:scale(.96)}
+body #environment-menu{max-width:760px;max-height:92vh;overflow:auto;padding:24px;border-radius:22px;background:#0b1438cc;backdrop-filter:blur(14px);border:1px solid #4a7dff66}
+body #environment-menu button{min-width:180px;padding:28px 16px}
+#environment-menu [onclick*="'air'"]{background:linear-gradient(160deg,#2b6cb0,#27215f)}
+#environment-menu [onclick*="'water'"]{background:linear-gradient(160deg,#078a9b,#0b2a66)}
+#environment-menu [onclick*="'soil'"]{background:linear-gradient(160deg,#8a5a24,#32184a)}
+body #info-panel{backdrop-filter:blur(14px);background:#0b1438e6;animation:pop .35s}
+body #risk-box.depends{background:#7b4dff33;border-left:4px solid #a98bff}
+body #risk-box.unknown{background:#8894a833;border-left:4px solid #aab4c4}
+#dock{position:fixed;left:50%;bottom:8px;transform:translateX(-50%);z-index:110;display:flex;gap:4px;white-space:nowrap}
+#dock button{margin:0;padding:9px 13px;font-size:12px}
+#hub{display:none;position:fixed;inset:5% 4% 70px;z-index:300;overflow:auto;padding:20px;border-radius:20px;background:#0a1030f5;border:1px solid #36e7d0}
+#hub select{padding:9px;margin:5px;border-radius:8px;background:#111d4a;color:#fff;max-width:100%}
+#hub .card{padding:14px;margin:10px 0;border-radius:14px;background:#ffffff0d;line-height:1.6}
+#hub table{width:100%;border-collapse:collapse}#hub td{padding:8px;border:1px solid #ffffff22;vertical-align:top;font-size:13px}
+#loader{display:none;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:90;padding:14px 22px;border-radius:30px;background:#0b1438ee}
+@keyframes glow{to{text-shadow:0 0 45px #7b4dff}}
+@keyframes drift{to{transform:translate(40px,30px) rotate(90deg)}}
+@keyframes pop{from{opacity:0}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+@media(max-width:600px){#dock{width:100%;overflow-x:auto;left:0;transform:none}body #info-panel{bottom:60px}}

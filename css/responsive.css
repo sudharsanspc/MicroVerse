@@ -1,0 +1,24 @@
+
+@media (max-width: 600px) {
+  #welcome h1 {
+    letter-spacing: 3px;
+  }
+
+  #environment-menu {
+    top: 10px;
+  }
+
+  #environment-menu button {
+    padding: 10px 12px;
+    font-size: 11px;
+    margin: 3px;
+  }
+
+  #info-panel {
+    top: auto;
+    bottom: 15px;
+    left: 5%;
+    right: 5%;
+    width: 90%;
+  }
+}

@@ -1,0 +1,170 @@
+// Learning features: extra data, explorer, compare, quiz, progress, in-VR UI
+(() => {
+const extra = {
+ "influenza-virus.glb":["Orthomyxoviridae (RNA virus)","Influenza viruses change over time, so flu vaccines are updated regularly."],
+ "aspergillus-fungus.glb":["Kingdom Fungi, genus Aspergillus","This 3D model is labelled Aspergillus oryzae by its author. A. oryzae (koji) is used to make soy sauce, miso and sake."],
+ "ecoli-bacteria.glb":["Domain Bacteria, Escherichia coli","Many E. coli live in the gut without causing harm."],
+ "bacteriophage_1.glb":["Virus that infects bacteria","Phages are being studied as a way to treat some antibiotic-resistant infections."],
+ "fungus-model.glb":["Kingdom Fungi (species not identified)","Many fungi are decomposers that recycle nutrients in soil."]
+};
+const all = [];
+Object.entries(microorganismData).forEach(([world,list]) => list.forEach(m => {
+  [m.classification, m.fact] = extra[m.model] || ["Not classified","No fact added yet."];
+  if (m.model === "ecoli-bacteria.glb") m.riskClass = "depends";
+  if (m.model === "fungus-model.glb") m.riskClass = "unknown";
+  all.push({...m, world});
+}));
+
+let saved = {seen:[],worlds:[],best:0};
+try { Object.assign(saved, JSON.parse(localStorage.getItem("mv-progress"))); } catch(e){}
+const save = () => { try { localStorage.setItem("mv-progress", JSON.stringify(saved)); } catch(e){} };
+const $ = id => document.getElementById(id);
+const unique = [...new Map(all.map(m => [m.name,m])).values()];
+
+const quiz = [
+ ["What does a bacteriophage infect?",["Bacteria","Human cells","Fungi"],0],
+ ["Are all E. coli strains harmful?",["Yes","No","Only in soil"],1],
+ ["How can Aspergillus exposure happen?",["Breathing in spores","Only by insect bite","Only by touch"],0],
+ ["Influenza mainly affects the...",["Skin","Respiratory system","Bones"],1]
+];
+let q = 0, score = 0;
+function answer(i){ if (i === quiz[q][2]) score++; q++; if (q === quiz.length){ saved.best = Math.max(saved.best,score); save(); } }
+
+/* ---------- Screen UI ---------- */
+function openHub(html){ closeInfo(); $("hub").innerHTML = '<button data-a="close">Close</button>' + html; $("hub").style.display = "block"; }
+const closeHub = () => $("hub").style.display = "none";
+const options = (list) => list.map((m,i) => `<option value="${i}">${m.name}</option>`).join("");
+
+function explorer(type="", world=""){
+  const list = all.filter(m => (!type || m.type===type) && (!world || m.world===world));
+  const sel = (id,vals,cur,label) => `<select id="${id}"><option value="">${label}</option>${vals.map(v=>`<option ${v===cur?"selected":""}>${v}</option>`).join("")}</select>`;
+  openHub(`<h2>Microorganism Explorer</h2>${sel("f-type",["Virus","Bacterium","Fungus","Protozoan"],type,"All types")}${sel("f-world",["air","water","soil"],world,"All worlds")}` +
+    (list.map(m => `<div class="card"><b>${m.name}</b> (${m.type}, ${m.world})<br>${m.risk}<br><button data-a="detail" data-i="${all.indexOf(m)}">Details</button></div>`).join("") || "<p>No models of this type yet. Choose another filter.</p>"));
+  ["f-type","f-world"].forEach(id => $(id).onchange = () => explorer($("f-type").value,$("f-world").value));
+}
+function compare(a=0,b=1){
+  const rows = [["Type","type"],["Classification","classification"],["Risk","risk"],["Habitat","habitat"],["Health effects","effects"],["Transmission","spread"]];
+  openHub(`<h2>Compare</h2><select id="c-a">${options(unique)}</select><select id="c-b">${options(unique)}</select><table>${rows.map(([l,k])=>`<tr><td>${l}</td><td>${unique[a][k]}</td><td>${unique[b][k]}</td></tr>`).join("")}</table>`);
+  $("c-a").value=a; $("c-b").value=b;
+  $("c-a").onchange = $("c-b").onchange = () => compare(+$("c-a").value,+$("c-b").value);
+}
+function quizView(){
+  if (q >= quiz.length) return openHub(`<h2>You scored ${score} of ${quiz.length}</h2><button data-a="restart">Try again</button>`);
+  openHub(`<h2>Question ${q+1} of ${quiz.length}</h2><p>${quiz[q][0]}</p>${quiz[q][1].map((o,i)=>`<button data-a="answer" data-i="${i}">${o}</button>`).join("")}`);
+}
+function progress(){
+  openHub(`<h2>Learning Progress</h2><div class="card">Explored: ${saved.seen.length} of ${unique.length}<br>${saved.seen.join(", ")||"Select a model in any world to begin."}<br>Worlds visited: ${saved.worlds.join(", ")||"none"}<br>Best quiz score: ${saved.best} of ${quiz.length}</div>`);
+}
+
+/* ---------- Wrap existing functions ---------- */
+const baseShow = showInfo, baseClose = closeInfo, baseLoad = loadEnvironment, baseMenu = showWorldMenu, baseHome = goHome;
+const scene = $("vr-scene");
+const inVR = () => scene.is("vr-mode");
+
+window.showInfo = m => {
+  closeHub(); baseShow(m);
+  $("microbe-class").textContent = "Classification: " + m.classification;
+  $("microbe-fact").textContent = m.fact;
+  if (!saved.seen.includes(m.name)) { saved.seen.push(m.name); save(); }
+  if (inVR()) panel(`${m.name}\n${m.type} | ${m.classification}\n\nRISK: ${m.risk}\n\n${m.description}\n\nEffects: ${m.effects}\n\nSpread: ${m.spread}\n\nPrevention: ${m.prevention}\n\nHabitat: ${m.habitat}\n\nFact: ${m.fact}`, [["Close", closeInfo]]);
+};
+const backButton = () => { if (inVR() && $("microbe-container").children.length) plane(.8,.17,"#27215f",-.55,"Back to Worlds",showWorldMenu); };
+window.closeInfo = () => { baseClose(); clearVR(); backButton(); };
+window.showWorldMenu = () => { closeHub(); baseMenu(); $("particles").setAttribute("visible",false); if (inVR()) vrMenu(); };
+window.goHome = () => { closeHub(); baseHome(); $("particles").setAttribute("visible",false); if (inVR()) vrMenu(); };
+
+const looks = {air:["air-sky","#bfe3ff"],water:["water-environment","#7ff5ff"],soil:["soil-environment","#ffd59a"]};
+window.loadEnvironment = type => {
+  closeHub(); baseLoad(type); $("welcome").style.display = "none";
+  const [file,tint] = looks[type];
+  $("world-sky").setAttribute("material",{src:`assets/textures/${file}-4k.jpg`,color:"#fff",shader:"flat"});
+  $("particles").setAttribute("visible",true);
+  $("particles").setAttribute("motes",{color:tint});
+  if (!saved.worlds.includes(type)) { saved.worlds.push(type); save(); }
+
+  let left = microorganismData[type].length;
+  const loader = $("loader"); loader.style.display = "block";
+  const tick = () => { loader.textContent = `Loading models, ${left} left (large files take a while)`; if (!left) loader.style.display = "none"; };
+  tick();
+  [...$("microbe-container").children].forEach((entity,i) => {
+    const model = entity.firstElementChild, y = entity.object3D.position.y || (i?1.3:1.9);
+    model.setAttribute("scale","1 1 1");
+    entity.setAttribute("animation__float",{property:"position",from:`${i?1.1:-1.1} ${i?1.45:1.75} -3.5`,to:`${i?1.1:-1.1} ${i?1.65:1.95} -3.5`,dir:"alternate",loop:true,dur:2600+i*500,easing:"easeInOutSine"});
+    model.addEventListener("model-loaded", e => {
+      const mesh = e.detail.model; mesh.removeFromParent();
+      const box = new THREE.Box3().setFromObject(mesh), size = box.getSize(new THREE.Vector3());
+      const s = 1.2 / Math.max(size.x,size.y,size.z);
+      mesh.scale.multiplyScalar(s); mesh.position.sub(box.getCenter(new THREE.Vector3())).multiplyScalar(s);
+      model.object3D.add(mesh); left--; tick();
+    });
+    model.addEventListener("model-error", () => {
+      left--; tick();
+      entity.lastElementChild.setAttribute("value",`Missing file:\nassets/models/${microorganismData[type][i].model}`);
+    });
+  });
+  backButton();
+};
+
+/* ---------- In-headset UI (HTML is not visible in immersive VR) ---------- */
+function clearVR(){ const r = $("vr-ui"); while (r && r.firstChild) r.firstChild.remove(); }
+function plane(w,h,color,y,text,onClick){
+  const e = document.createElement("a-entity");
+  e.setAttribute("geometry",{primitive:"plane",width:w,height:h});
+  e.setAttribute("material",{color,shader:"flat"});
+  e.setAttribute("position",`0 ${y} 0`);
+  e.setAttribute("text",{value:text.replace(/[–—]/g,"-"),align:"center",width:w,wrapCount:onClick?28:52,color:"#fff"});
+  if (onClick){ e.classList.add("clickable"); e.addEventListener("click",()=>setTimeout(onClick,0)); }
+  $("vr-ui").appendChild(e);
+}
+function panel(text,buttons){
+  clearVR();
+  plane(1.8,1.7,"#0b1438",.55,text);
+  buttons.forEach(([label,fn],i) => plane(.9,.17,"#1b4f8a",-.42-i*.2,label,fn));
+}
+function vrMenu(){
+  clearVR();
+  [["Air World",()=>loadEnvironment("air")],["Water World",()=>loadEnvironment("water")],["Soil World",()=>loadEnvironment("soil")],["Quiz",()=>{q=0;score=0;vrQuiz();}]]
+    .forEach(([label,fn],i) => plane(1.1,.22,"#27215f",.9-i*.27,label,fn));
+}
+function vrQuiz(){
+  if (q >= quiz.length) return panel(`You scored ${score} of ${quiz.length}`,[["Back to Worlds",showWorldMenu]]);
+  panel(`Question ${q+1}\n\n${quiz[q][0]}`, quiz[q][1].map((o,i)=>[o,()=>{answer(i);vrQuiz();}]));
+}
+function gaze(on){
+  const g = $("gaze"); g.setAttribute("visible",on);
+  g.setAttribute("raycaster","enabled",on);
+  scene.setAttribute("cursor","rayOrigin",on?"entity":"mouse");
+}
+
+AFRAME.registerComponent("motes",{
+  schema:{color:{default:"#fff"}},
+  init(){
+    const p = new Float32Array(600).map((_,i)=> i%3===1 ? Math.random()*5 : (Math.random()-.5)*12);
+    const g = new THREE.BufferGeometry(); g.setAttribute("position",new THREE.BufferAttribute(p,3));
+    this.points = new THREE.Points(g,new THREE.PointsMaterial({size:.03,transparent:true,opacity:.7}));
+    this.el.object3D.add(this.points);
+  },
+  update(){ this.points.material.color.set(this.data.color); },
+  tick(t){ this.points.rotation.y = t*.00002; this.points.position.y = Math.sin(t*.0005)*.15; }
+});
+
+$("particles").setAttribute("motes",{});
+
+$("dock").onclick = $("hub").onclick = e => {
+  const {a,i} = e.target.dataset;
+  if (a==="close") closeHub();
+  if (a==="home") goHome();
+  if (a==="worlds") { $("welcome").style.display="none"; showWorldMenu(); }
+  if (a==="explore") explorer();
+  if (a==="compare") compare();
+  if (a==="quiz") { q=0; score=0; quizView(); }
+  if (a==="restart") { q=0; score=0; quizView(); }
+  if (a==="answer") { answer(+i); quizView(); }
+  if (a==="progress") progress();
+  if (a==="detail") showInfo(all[+i]);
+};
+gaze(false);
+scene.addEventListener("enter-vr",()=>{ gaze(true); if (!$("microbe-container").children.length) vrMenu(); else plane(.8,.17,"#27215f",-.55,"Back to Worlds",showWorldMenu); });
+scene.addEventListener("exit-vr",()=>{ gaze(false); clearVR(); });
+["left","right"].forEach(hand => $("hand-"+hand).addEventListener("controllerconnected",()=>{ $("gaze").setAttribute("visible",false); $("gaze").setAttribute("raycaster","enabled",false); }));
+})();
